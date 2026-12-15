@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>船舶列表</title>
+<style>body{font-family:-apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
+.top{background:#0f172a;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+.top h1{font-size:17px;margin:0}.top a{color:#93c5fd;text-decoration:none;font-size:13px;margin-left:16px}
+.wrap{padding:24px;max-width:1100px;margin:0 auto}.badge{background:#1e293b;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px}
+.badge.admin{background:#b91c1c}table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#f8fafc;color:#475569;font-weight:600;font-size:13px}tr:hover td{background:#f8fafc;cursor:pointer}
+a.row{color:#2563eb;text-decoration:none}.wrap{overflow-x:auto}
+.top{gap:12px;flex-wrap:wrap}.top form{display:inline}.top button{background:none;color:#93c5fd;border:0;cursor:pointer;margin-left:12px}</style></head><body>
+<div class="top"><h1>船舶档案平台</h1><div><span>{{ user.username }}</span>
+<span class="badge {% if user.role=='admin' %}admin{% endif %}">{% if user.role=='admin' %}管理员{% else %}只读{% endif %}</span>
+<a href="/company">公司及其他证书</a>
+<form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ request.session.csrf }}"><button>退出</button></form>
+</div></div><div class="wrap"><table><thead><tr>
+<th>船名</th><th>船舶种类</th><th>总吨</th><th>呼号</th><th>IMO</th><th>登记号</th><th>状态</th></tr></thead><tbody>
+{% for s in ships %}<tr onclick="location.href='/ships/{{ s.id }}'">
+<td><a class="row" href="/ships/{{ s.id }}">{{ s.name }}</a></td><td>{{ s.ship_type or '' }}</td>
+<td>{{ s.gross_tonnage or '' }}</td><td>{{ s.call_sign or '' }}</td><td>{{ s.imo_no or '' }}</td>
+<td>{{ s.reg_no or '' }}</td><td>{{ s.status or '' }}</td></tr>
+{% else %}<tr><td colspan="7" style="text-align:center;color:#94a3b8">暂无船舶数据</td></tr>{% endfor %}
+</tbody></table></div></body></html>

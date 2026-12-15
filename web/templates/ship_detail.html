@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+{% set title = ship.name ~ ' · 船舶档案' if ship else '公司及其他证书' %}
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }}</title>
+<style>body{font-family:-apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
+.top{background:#0f172a;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+.top h1{font-size:17px;margin:0}.top a{color:#93c5fd;text-decoration:none;font-size:13px;margin-left:16px}
+.wrap{padding:24px;max-width:1100px;margin:0 auto}.card{background:#fff;border-radius:10px;padding:18px 20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.card h2{font-size:15px;margin:0 0 12px;color:#1e293b;border-left:4px solid #2563eb;padding-left:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.kv{font-size:13px;color:#334155}.kv b{color:#64748b;font-weight:500}
+.cert{border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.cert h3{margin:0 0 8px;font-size:14px;color:#0f172a}
+.tag{display:inline-block;background:#eff6ff;color:#2563eb;border-radius:5px;padding:1px 7px;font-size:12px;margin-right:6px}
+.files{font-size:12px;color:#64748b;margin-top:6px}.btn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer}
+.muted,.files{color:#475569;font-size:13px}.top{flex-wrap:wrap;gap:12px}.top a{margin:0 12px 0 0}
+.top form{display:inline}.top button{background:none;color:#93c5fd;border:0;cursor:pointer;margin-left:12px}
+.cert{scroll-margin:20px;overflow-wrap:anywhere}.cert:target{border-color:#2563eb}.files a{color:#1d4ed8}
+summary{color:#1d4ed8;font-size:14px;cursor:pointer;margin:12px 0 6px}
+label{font-size:13px;color:#334155;display:block;margin:6px 0}
+input,textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;margin:4px 0;border:1px solid #94a3b8;border-radius:6px}
+.review{font-size:14px;background:#eff6ff;padding:12px}.review button{margin:4px;cursor:pointer;overflow-wrap:anywhere}
+</style></head><body>
+<div class="top"><h1>{{ title }}</h1><div><a href="/ships">← 返回列表</a>
+<span>{{ user.username }}</span><form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ request.session.csrf }}"><button>退出</button></form>
+</div></div><div class="wrap">
+{% if ship %}
+<div class="card"><h2>船舶基本信息</h2><div class="grid">
+<div class="kv"><b>船名</b><br>{{ ship.name or '' }}</div><div class="kv"><b>种类</b><br>{{ ship.ship_type or '' }}</div>
+<div class="kv"><b>总吨</b><br>{{ ship.gross_tonnage or '' }}</div><div class="kv"><b>呼号</b><br>{{ ship.call_sign or '' }}</div>
+<div class="kv"><b>IMO</b><br>{{ ship.imo_no or '' }}</div><div class="kv"><b>登记号</b><br>{{ ship.reg_no or '' }}</div>
+<div class="kv"><b>船籍港</b><br>{{ ship.port_of_registry or '' }}</div><div class="kv"><b>所有人</b><br>{{ ship.owner_name or '' }}</div>
+</div></div>
+{% endif %}
+<div class="card"><h2>证书档案 · {{ certs|length }} 份 {% if is_admin %}<span class="tag">管理员可编辑</span>{% endif %}</h2>
+{% if not ship %}<p class="muted">此处列出全部未关联船舶的证书。</p>{% endif %}
+{% set labels = {'cert_no':'证书编号','authority':'签发机构','issue_date':'发证日期','expire_date':'有效期（留空为长期）'} %}
+{% for c in certs %}<div class="cert" id="cert-{{ c.id }}"><h3>{{ c.cert_name or c.category or '证书' }}</h3>
+<div><span class="tag">编号：{{ c.cert_no or '—' }}</span><span class="tag">发证：{{ c.issue_date or '—' }}</span>
+<span class="tag">有效期：{{ c.expire_date or '长期' }}</span></div>
+{% if c.extra %}<div class="files">{% for k, v in c.extra.items() %}{{ k }}：{{ v }}　{% endfor %}</div>{% endif %}
+{% if c.authority %}<div class="files">签发机构：{{ c.authority }}</div>{% endif %}
+{% if c.remark %}<div class="files">备注：{{ c.remark }}</div>{% endif %}
+{% if c.files %}<div class="files">附件：{% for f in c.files %}<a href="/files/{{ f.id }}">{{ f.file_name }}</a>{% if f.expire_date %}（{{ f.expire_date }}）{% endif %}　{% endfor %}</div>{% endif %}
+{% if is_admin %}
+<details {% if review.id == c.id %}open{% endif %}><summary>编辑证书</summary>
+<form method="post" action="/api/cert/{{ c.id }}/update">
+<input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+<input type="hidden" name="version" value="{{ c.updated_at or '' }}">
+{% if review.id == c.id %}<div class="review" role="status">PDF 已归档。
+{% if review.fields %}请核对首页识别结果，点击需要采用的字段，再保存。<br>
+{% for key, value in review.fields.items() %}
+<button type="button" data-field="{{ key }}" value="{{ value }}" onclick="this.form.elements.namedItem(this.dataset.field).value=this.value">{{ labels[key] }}：{{ value }}</button>
+{% endfor %}{% else %}未识别出可用字段，请手动填写。{% endif %}</div>{% endif %}
+<div class="grid">{% for key, label in labels.items() %}
+<label>{{ label }}<input type="{{ 'date' if key.endswith('_date') else 'text' }}" name="{{ key }}" value="{{ c[key] or '' }}" maxlength="255"></label>
+{% endfor %}</div>
+<label>备注<textarea name="remark" rows="2" maxlength="4000">{{ c.remark or '' }}</textarea></label>
+<button class="btn">保存修改</button></form></details>
+<details><summary>上传 PDF</summary>
+<form method="post" enctype="multipart/form-data" action="/api/cert/{{ c.id }}/upload">
+<input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+<label>选择 PDF（最多 10 MB，仅识别首页）<input type="file" name="pdf" accept="application/pdf,.pdf" required></label>
+<button class="btn">上传并识别</button></form></details>
+{% endif %}
+</div>{% else %}<div class="muted">暂无证书记录</div>{% endfor %}</div></div></body></html>

@@ -1,0 +1,32 @@
+# 本地数据、密钥和运行环境
+/data/
+/imports/
+/backups/
+/logs/
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.pdf
+*.xls*
+*.key
+*.pem
+
+# 语言包以 app/tessdata 为准
+/app/chi_sim.traineddata
+
+# 仅用于本机桌面数据的临时核对、维护脚本
+/app/check_db.py
+/app/dump_xls.py
+/app/final_parse.py
+/app/final_test.py
+/app/maintain_smc.py
+/app/manning_test*.py
+/app/read_holdings.py
+/app/roster_probe.py
+/app/verify3.py

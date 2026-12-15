@@ -1,0 +1,44 @@
+# 船舶档案平台 · Linux 部署依赖（Python 3.10+）
+# 说明：已剔除 Windows 专属包（pywin32 / winocr / winrt-*），
+#       这些在 Linux 无法安装，且主流程（web/ + app/pdf_extract.py）并不使用。
+
+# ---- Web 框架 ----
+fastapi==0.168.1 ; python_version >= "3.11"
+fastapi==0.162.5 ; python_version == "3.10"
+uvicorn[standard]==0.57.0 ; python_version >= "3.11"
+uvicorn[standard]==0.54.0 ; python_version == "3.10"
+jinja2==3.1.6
+python-multipart==0.0.34 ; python_version >= "3.11"
+python-multipart==0.0.32 ; python_version == "3.10"
+python-dotenv==1.2.4
+itsdangerous==2.2.0
+passlib[bcrypt]==1.9.6
+bcrypt==5.1.0
+
+# ---- 数据库（SQLite 走标准库，无需额外包；切 PostgreSQL 再放开下一行）----
+# psycopg2-binary>=2.9
+
+# ---- OCR / PDF 解析（管理后台识别证书用）----
+pytesseract==0.3.13
+pypdfium2==5.15.2
+pymupdf>=1.23
+pdfplumber>=0.11
+pdfminer.six>=20231228
+pillow==13.0.0 ; python_version >= "3.11"
+pillow==12.3.0 ; python_version == "3.10"
+opencv-python-headless>=4.9          # headless 版无 GUI 依赖，服务器更省
+numpy>=1.26
+
+# ---- Office / 表格导出 ----
+python-docx>=1.1
+python-pptx>=0.6.23
+openpyxl>=3.1
+xlrd>=2.0
+xlsxwriter>=3.1
+
+# ---- 其他工具 ----
+requests>=2.31
+tqdm>=4.66
+python-dateutil>=2.8
+pyyaml>=6.0
+psutil>=5.9

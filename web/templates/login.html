@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>登录</title>
+<style>body{font-family:-apple-system,"Microsoft YaHei",sans-serif;background:#0f172a;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+.box{background:#fff;padding:36px 32px;border-radius:14px;width:320px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+h1{font-size:20px;margin:0 0 6px}p.sub{color:#64748b;font-size:13px;margin:0 0 22px}
+input{width:100%;padding:11px 12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;box-sizing:border-box}
+button{width:100%;padding:11px;margin-top:14px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+.err{color:#dc2626;font-size:13px;margin-top:10px}</style></head><body>
+<form class="box" method="post" action="/login"><h1>船舶档案平台</h1><p class="sub">请使用分配的账号登录</p>
+<input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+<input name="username" aria-label="账号" placeholder="账号" autocomplete="username" maxlength="100" autofocus required>
+<input name="password" type="password" aria-label="密码" placeholder="密码" autocomplete="current-password" required>
+<button type="submit">登 录</button>{% if err %}<div class="err">{{ err }}</div>{% endif %}</form></body></html>
