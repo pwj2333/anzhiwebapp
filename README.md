@@ -2,7 +2,27 @@
 
 适用于单机 SQLite、Python 3.10–3.12，推荐 Ubuntu 24.04 和 Python 3.12。网页提供船舶、公司及其他证书查询。管理员可编辑证书、上传 PDF。所有已登录用户都可以下载附件。
 
-## 首次安装
+## Docker 一键部署（推荐）
+
+GitHub Actions 在 main 更新时分别构建并测试 Linux amd64 和 arm64 镜像，通过后发布到 [Releases](https://github.com/pwj2333/anzhiwebapp/releases/latest)。服务器需要 Docker Engine、Docker Compose v2.20+、Bash、curl 和 sha256sum。请用同一账号在专用目录部署。
+
+首次安装可以直接运行以下命令。已有业务库时，**先把数据库通过私有渠道放到当前目录的 data/xiaoan.db**，一起迁移已有的 data/attachments/ 和 data/fleet.json。没有数据库时会创建空库。网页没有导入历史台账的入口。
+
+```bash
+base=https://github.com/pwj2333/anzhiwebapp/releases/latest/download
+curl -fsSL "$base/deploy.sh" -o deploy.sh && curl -fsSL "$base/compose.yaml" -o compose.yaml && bash deploy.sh
+```
+
+有部署包或已克隆代码时，在包含 compose.yaml 的目录执行 `bash deploy.sh` 即可。离线运行需将对应架构的 `anzhiwebapp-linux-amd64.tar.gz` 或 `anzhiwebapp-linux-arm64.tar.gz` 和同名的 `.sha256` 文件放到脚本旁。脚本优先使用本地镜像包，否则自动下载最新发布版，校验后导入并等待健康检查。
+
+- 默认只监听服务器的 `127.0.0.1:8000`，可配合下方 Nginx 代理或 SSH 隧道使用。公司 VPN 内直接访问时，首次运行可指定 `BIND_IP=服务器内网IP bash deploy.sh`，浏览器打开 `http://服务器内网IP:8000`，仅允许可信网段访问。不要将 HTTP 端口直接暴露在公网。
+- 首次无账号时执行 `cat data/initial-admin.txt` 查看用户名和随机密码，妥善保存后删除该文件。已有账号会保留原密码。管理员登录后可在「账号管理」创建只读用户和管理员。
+- `.deploy.env` 保存密钥、运行用户和监听配置。修改 BIND_IP、HTTP_PORT 或 APP_HTTPS_ONLY 后执行 `docker compose --env-file .deploy.env up -d --wait`。通过 HTTPS 访问时启用 APP_HTTPS_ONLY=1。
+- 账号工具示例为 `docker compose --env-file .deploy.env exec web python manage_user.py passwd admin`。查看日志使用 `docker compose --env-file .deploy.env logs --tail=100 web`。
+- 更新前备份 data/ 和 .deploy.env。在线更新重新下载脚本和 compose.yaml，并移走旧镜像压缩包。离线更新替换为同一 Release 的四个文件。再次执行 `bash deploy.sh`，保留原目录、账号和密钥。请勿用初始库覆盖线上库。
+- 容器以非 root 身份运行。普通用户部署时需有 data/ 及其内容的读写权限。root 首次部署默认使用 UID/GID 10001，迁入的附件目录也应允许该用户读写。
+
+## Python 首次安装（不使用 Docker 时）
 
 使用专用普通账号运行服务。以下命令假设项目在 `/srv/xiaoan`，运行账号为 `xiaoan`，该账号可在项目内创建虚拟环境和数据目录。仅安装系统依赖、管理系统服务和代理时需要 sudo。
 

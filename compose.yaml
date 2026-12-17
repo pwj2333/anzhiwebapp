@@ -1,0 +1,19 @@
+services:
+  web:
+    image: anzhiwebapp:release
+    pull_policy: never
+    restart: unless-stopped
+    user: "${RUN_UID:-10001}:${RUN_GID:-10001}"
+    environment:
+      APP_SECRET_KEY: "${APP_SECRET_KEY:?Run bash deploy.sh first}"
+      APP_HTTPS_ONLY: "${APP_HTTPS_ONLY:-0}"
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${HTTP_PORT:-8000}:8000"
+    volumes:
+      - ./data:/srv/anzhi/data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,81 @@
+name: Docker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      IMAGE: anzhiwebapp-linux-${{ matrix.arch }}.tar.gz
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Build and test image
+        run: |
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" -t anzhiwebapp:release .
+          docker run --rm anzhiwebapp:release python check_web.py
+          docker run --rm anzhiwebapp:release python -c 'from app.pdf_extract import ensure_ocr_ready; assert ensure_ocr_ready(); import pytesseract; assert {"chi_sim","eng"} <= set(pytesseract.get_languages())'
+          docker save anzhiwebapp:release | gzip -1 > "$IMAGE"
+          sha256sum "$IMAGE" > "$IMAGE.sha256"
+      - name: Verify offline deployment, health and persistence
+        run: |
+          bash deploy.sh
+          curl -fsS http://127.0.0.1:8000/health
+          test -s data/initial-admin.txt
+          sha256sum data/initial-admin.txt .deploy.env > "$RUNNER_TEMP/state"
+          docker compose --env-file .deploy.env down
+          bash deploy.sh
+          sha256sum -c "$RUNNER_TEMP/state"
+          docker compose --env-file .deploy.env exec -T web python manage_user.py list | grep 'admin admin'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: |
+            ${{ env.IMAGE }}
+            ${{ env.IMAGE }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: linux-*
+          merge-multiple: true
+      - name: Publish tested Docker archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c *.tar.gz.sha256
+          gh release create "docker-$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT" --target "$GITHUB_SHA" \
+            --title "船舶档案平台 · Docker ${GITHUB_SHA:0:8}" \
+            --notes "Linux amd64 / arm64。将 deploy.sh 和 compose.yaml 放在同一目录，运行 bash deploy.sh。离线部署请同时下载对应架构的镜像和 .sha256 文件。业务数据需单独迁移，详见 README。" \
+            --latest deploy.sh compose.yaml *.tar.gz *.tar.gz.sha256

@@ -1,0 +1,17 @@
+**
+!requirements-web.txt
+!check_web.py
+!manage_user.py
+!app/
+!app/*.py
+!app/tessdata/
+!app/tessdata/*.traineddata
+!web/
+!web/*.py
+!web/templates/
+!web/templates/*.html
+**/__pycache__
+**/*.db*
+**/.env*
+**/data
+**/*.pdf

@@ -30,3 +30,10 @@ __pycache__/
 /app/read_holdings.py
 /app/roster_probe.py
 /app/verify3.py
+
+# 原始独立版、私有部署包和本机镜像
+/xiaoan_web/
+/private-deploy/
+/anzhiwebapp*.tar*
+/image.tar
+/.deploy.env

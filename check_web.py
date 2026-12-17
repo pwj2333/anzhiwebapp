@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 from urllib.parse import urlencode
+from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, ProxyHandler, build_opener
 
 import uvicorn
@@ -51,6 +52,11 @@ with tempfile.TemporaryDirectory() as tmp:
             page = fetch("/login", csrf=token(fetch("/")), username="check", password=password)
             assert "暂无船舶数据" in page
             csrf = token(page)
+            assert "/admin/users" in page
+            viewer = dict(username="reader", role="viewer", password=secrets.token_hex(16))
+            assert "至少 12" in fetch("/admin/users/add", csrf=csrf, **{**viewer, "password": "short"})
+            assert "已创建账号" in fetch("/admin/users/add", csrf=csrf, **viewer)
+            assert "账号已存在" in fetch("/admin/users/add", csrf=csrf, **viewer)
             db.execute("INSERT INTO ship(name) VALUES(?)", ("示例船",))
             db.execute("INSERT INTO cert(ship_id,cert_name) VALUES(1,?)", ("船舶证书",))
             db.execute("INSERT INTO cert(cert_name) VALUES(?)", ("公司证书",))
@@ -65,8 +71,17 @@ with tempfile.TemporaryDirectory() as tmp:
             fetch(url_save, csrf=csrf, expire_date="")
             assert not db.query("SELECT expire_date FROM cert WHERE id=1", one=True)["expire_date"]
             assert 'name="username"' in fetch("/logout", csrf=csrf)
+            page = fetch("/login", csrf=token(fetch("/login")), username="reader", password=viewer["password"])
+            assert "示例船" in page and "/admin/users" not in page
+            for path, form in [("/admin/users", {}), ("/admin/users/add", viewer), (url_save, {"remark": "test"})]:
+                try:
+                    fetch(path, **({"csrf": token(page), **form} if form else {}))
+                except HTTPError as exc:
+                    assert exc.code == 403
+                else:
+                    raise AssertionError(path)
         finally:
             server.should_exit = True
             worker.join(timeout=10)
             assert not worker.is_alive()
-    print("通过：空库、首次建管理员、健康检查、登录、船舶和公司证书、部分更新、清空日期、退出")
+    print("通过：空库、管理员和只读账号、健康检查、登录、船舶和公司证书、部分更新、清空日期、退出")

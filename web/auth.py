@@ -37,14 +37,11 @@ def authenticate(username: str, password: str):
 def create_user(username: str, password: str, role: str = "viewer",
                 display_name: str = "") -> bool:
     """创建账号。已存在返回 False。"""
-    if get_user(username):
-        return False
-    db.execute(
+    return db.execute(
         "INSERT INTO web_user(username, password_hash, role, display_name) "
-        "VALUES(?, ?, ?, ?)",
+        "VALUES(?, ?, ?, ?) ON CONFLICT(username) DO NOTHING",
         (username, hash_password(password), role, display_name or username),
-    )
-    return True
+    ) == 1
 
 
 def set_password(username: str, new_pw: str) -> bool:

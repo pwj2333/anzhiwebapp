@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>账号管理</title>
+<style>body{font-family:-apple-system,"Microsoft YaHei",sans-serif;margin:0;background:#f1f5f9;color:#0f172a}
+.top{background:#0f172a;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+.top h1{font-size:17px;margin:0}.top a{color:#93c5fd;text-decoration:none;font-size:13px;margin-left:16px}
+.wrap{padding:24px;max-width:900px;margin:0 auto}
+.card{background:#fff;border-radius:10px;padding:18px 20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+.card h2{font-size:15px;margin:0 0 12px;color:#1e293b;border-left:4px solid #2563eb;padding-left:10px}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:14px}
+th{background:#f8fafc;color:#475569;font-weight:600;font-size:13px}
+label{display:block;font-size:13px;color:#475569;margin:10px 0 4px}
+input,select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;width:100%;box-sizing:border-box}
+.btn{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:8px 16px;font-size:14px;cursor:pointer;margin-top:14px}
+.err{color:#dc2626;font-size:13px;margin-top:8px}.ok{color:#16a34a;font-size:13px;margin-top:8px}
+.badge{background:#1e293b;color:#fff;border-radius:6px;padding:2px 8px;font-size:12px}.badge.admin{background:#b91c1c}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{overflow-x:auto}.top form{display:inline}.top button{background:none;color:#93c5fd;border:0;cursor:pointer;margin-left:12px}</style></head><body>
+<div class="top"><h1>账号管理</h1><div><span>{{ user.username }}</span>
+<a href="/ships">← 船舶列表</a>
+<form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ request.session.csrf }}"><button>退出</button></form></div></div><div class="wrap">
+
+<div class="card"><h2>现有账号</h2>
+<table><thead><tr><th>用户名</th><th>显示名</th><th>角色</th><th>状态</th><th>创建时间</th></tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.display_name or '' }}</td>
+<td><span class="badge {% if u.role=='admin' %}admin{% endif %}">{% if u.role=='admin' %}管理员{% else %}只读{% endif %}</span></td>
+<td>{% if u.active %}启用{% else %}停用{% endif %}</td><td>{{ u.created_at or '' }}</td></tr>{% endfor %}
+</tbody></table></div>
+
+<div class="card"><h2>添加账号</h2>
+<form method="post" action="/admin/users/add">
+<input type="hidden" name="csrf" value="{{ request.session.csrf }}">
+<div class="row">
+<div><label>用户名</label><input name="username" required maxlength="40"></div>
+<div><label>显示名（可选）</label><input name="display_name" maxlength="40"></div>
+</div>
+<div class="row">
+<div><label>密码（至少 12 个字符，最多 72 字节）</label><input name="password" type="password" autocomplete="new-password" required minlength="12"></div>
+<div><label>角色</label>
+<select name="role"><option value="viewer">只读（只能查看）</option>
+<option value="admin">管理员（可编辑 · 管理账号）</option></select></div>
+</div>
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+{% if msg %}<div class="ok">{{ msg }}</div>{% endif %}
+<button class="btn" type="submit">创建账号</button>
+</form></div>
+
+</div></body></html>

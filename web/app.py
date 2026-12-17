@@ -93,6 +93,32 @@ def ships(request: Request, user=Depends(require_login)):
     return templates.TemplateResponse(request, "ships.html", {"user": user, "ships": rows})
 
 
+@app.get("/admin/users", response_class=HTMLResponse)
+def admin_users(request: Request, user=Depends(require_admin)):
+    users = db.query("SELECT username, display_name, role, active, created_at FROM web_user ORDER BY id")
+    return templates.TemplateResponse(request, "admin_users.html", {
+        "user": user, "users": users, "err": request.session.pop("user_error", ""),
+        "msg": request.session.pop("user_message", "")})
+
+
+@app.post("/admin/users/add")
+def admin_users_add(request: Request, user=Depends(require_admin), form=Depends(checked_form)):
+    name, display, password, role = (form.get(key, "") for key in ("username", "display_name", "password", "role"))
+    if not all(isinstance(v, str) for v in (name, display, password, role)):
+        raise HTTPException(422, "账号信息格式不正确")
+    name, display = name.strip(), display.strip()
+    if not name or len(name) > 40 or len(display) > 40 or role not in ("admin", "viewer"):
+        request.session["user_error"] = "请检查用户名、显示名和角色，名称最长 40 个字符"
+    elif len(password.strip()) < 12 or len(password.encode()) > 72:
+        request.session["user_error"] = "密码至少 12 个字符，UTF-8 编码最多 72 字节"
+    elif not auth.create_user(name, password, role=role, display_name=display):
+        request.session["user_error"] = "账号已存在"
+    else:
+        log.info("创建账号 user_id=%s role=%s", user["id"], role)
+        request.session["user_message"] = f"已创建账号：{name}"
+    return RedirectResponse("/admin/users", status_code=303)
+
+
 @app.get("/company", response_class=HTMLResponse)
 @app.get("/ships/{ship_id}", response_class=HTMLResponse)
 def ship_detail(request: Request, ship_id: int | None = None, user=Depends(require_login)):
